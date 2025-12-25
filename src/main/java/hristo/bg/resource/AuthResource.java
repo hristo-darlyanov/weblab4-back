@@ -22,8 +22,8 @@ public final class AuthResource {
 
     public record LoginRequest(String login, String password) {}
     public record ErrorResponse(String error) {}
-    public record AuthResponse(String token, String login) {}
-    public record MeResponse(String login) {}
+    public record AuthResponse(String token, String login, String role) {}
+    public record MeResponse(String login, String role) {}
 
     private final UserDao users;
     private final AuthService auth;
@@ -42,8 +42,10 @@ public final class AuthResource {
         if (u == null) {
             return Response.status(401).entity(new ErrorResponse("Bad credentials")).build();
         }
-        String token = jwt.issue(u.id(), u.login());
-        return Response.ok(new AuthResponse(token, u.login())).build();
+
+        String role = (u.role() == null || u.role().isBlank()) ? "FREE" : u.role();
+        String token = jwt.issue(u.id(), u.login(), role);
+        return Response.ok(new AuthResponse(token, u.login(), role)).build();
     }
 
     @POST
@@ -63,8 +65,9 @@ public final class AuthResource {
         String hash = BCrypt.hashpw(password, BCrypt.gensalt(10));
         long id = users.create(login, hash);
 
-        String token = jwt.issue(id, login);
-        return Response.ok(new AuthResponse(token, login)).build();
+        String role = "FREE";
+        String token = jwt.issue(id, login, role);
+        return Response.ok(new AuthResponse(token, login, role)).build();
     }
 
     @GET
@@ -72,7 +75,7 @@ public final class AuthResource {
     public Response me(@Context ContainerRequestContext crc) {
         AuthContext a = (AuthContext) crc.getProperty("auth");
         if (a == null) return Response.status(401).build();
-        return Response.ok(new MeResponse(a.login())).build();
+        return Response.ok(new MeResponse(a.login(), a.role().name())).build();
     }
 
     @POST

@@ -4,7 +4,6 @@ import hristo.bg.model.ResultRow;
 
 import javax.sql.DataSource;
 import java.sql.*;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -60,6 +59,27 @@ public final class ResultDao {
             }
             return out;
         } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public int countForDay(long uid, java.time.LocalDate day) {
+        String sql = "SELECT COUNT(*) FROM results WHERE user_id=? AND ts >= ? AND ts < ?";
+
+        var zone = java.time.ZoneId.systemDefault();
+        var start = day.atStartOfDay(zone).toInstant();
+        var end = day.plusDays(1).atStartOfDay(zone).toInstant();
+
+        try (var c = ds.getConnection(); var ps = c.prepareStatement(sql)) {
+            ps.setLong(1, uid);
+            ps.setTimestamp(2, java.sql.Timestamp.from(start));
+            ps.setTimestamp(3, java.sql.Timestamp.from(end));
+
+            try (var rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }

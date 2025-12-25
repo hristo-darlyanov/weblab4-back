@@ -13,13 +13,18 @@ public final class UserDao {
     }
 
     public User findByLogin(String login) {
-        String sql = "select id, login, password_hash from users where login = ?";
+        String sql = "select id, login, password_hash, role from users where login = ?";
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, login);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
-                return new User(rs.getLong("id"), rs.getString("login"), rs.getString("password_hash"));
+                return new User(
+                        rs.getLong("id"),
+                        rs.getString("login"),
+                        rs.getString("password_hash"),
+                        rs.getString("role")
+                );
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);
@@ -27,7 +32,7 @@ public final class UserDao {
     }
 
     public long create(String login, String passwordHash) {
-        String sql = "insert into users(login, password_hash) values(?, ?) returning id";
+        String sql = "insert into users(login, password_hash, role) values(?, ?, 'FREE') returning id";
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, login);
@@ -36,6 +41,18 @@ public final class UserDao {
                 rs.next();
                 return rs.getLong(1);
             }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void setRole(long userId, String role) {
+        String sql = "update users set role=? where id=?";
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, role);
+            ps.setLong(2, userId);
+            ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }

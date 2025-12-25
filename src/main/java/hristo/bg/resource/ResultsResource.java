@@ -1,6 +1,7 @@
 package hristo.bg.resource;
 
 import hristo.bg.auth.AuthContext;
+import hristo.bg.db.AllowanceDao;
 import hristo.bg.db.Db;
 import hristo.bg.db.ResultDao;
 import hristo.bg.model.ResultRow;
@@ -22,6 +23,7 @@ public final class ResultsResource {
     public record CheckRequest(double x, double y, double r) {}
 
     private final ResultDao results = new ResultDao(Db.ds());
+    private final AllowanceDao allowance = new AllowanceDao(Db.ds());
     private final AreaCalculationService area = new AreaCalculationService();
 
     @GET
@@ -39,6 +41,17 @@ public final class ResultsResource {
         if (req.y() < -3 || req.y() > 3) throw bad("Y must be in [-3..3]");
         if (!inSet(req.r())) throw bad("R must be in {-4..4}");
         if (req.r() == 0) throw bad("R must not be 0");
+        var today = java.time.LocalDate.now();
+        int baseLimit = switch (auth.role()) {
+            case FREE -> 5;
+            case PREMIUM -> 10;
+            case SUPER_PREMIUM -> 20;
+        };
+
+        int extra = allowance.extraForDay(auth.uid(), today);
+        int used = results.countForDay(auth.uid(), today);
+
+        if (used >= baseLimit + extra) throw bad("Daily limit reached");
 
         double rr = Math.abs(req.r());
         double xx = req.r() < 0 ? -req.x() : req.x();

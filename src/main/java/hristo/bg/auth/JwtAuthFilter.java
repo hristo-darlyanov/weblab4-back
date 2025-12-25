@@ -31,7 +31,8 @@ public final class JwtAuthFilter implements ContainerRequestFilter {
         String token = h.substring("Bearer ".length()).trim();
         try {
             var decoded = jwt.verify(token);
-            ctx.setProperty("auth", new AuthContext(jwt.uid(decoded), jwt.login(decoded)));
+            Role role = Role.fromString(jwt.role(decoded));
+            ctx.setProperty("auth", new AuthContext(jwt.uid(decoded), jwt.login(decoded), role));
         } catch (Exception e) {
             ctx.abortWith(Response.status(401).entity("Invalid token").build());
         }

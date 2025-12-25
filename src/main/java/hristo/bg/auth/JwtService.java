@@ -19,7 +19,7 @@ public final class JwtService {
         this.ttlSeconds = cfg.jwtTtlSeconds;
     }
 
-    public String issue(long uid, String login) {
+    public String issue(long uid, String login, String role) {
         Instant now = Instant.now();
         Instant exp = now.plusSeconds(ttlSeconds);
 
@@ -29,6 +29,7 @@ public final class JwtService {
                 .withExpiresAt(Date.from(exp))
                 .withClaim("uid", uid)
                 .withClaim("login", login)
+                .withClaim("role", role)
                 .sign(alg);
     }
 
@@ -45,5 +46,9 @@ public final class JwtService {
 
     public String login(DecodedJWT jwt) {
         return jwt.getClaim("login").asString();
+    }
+
+    public String role(DecodedJWT jwt) {
+        return jwt.getClaim("role").asString();
     }
 }
